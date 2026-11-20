@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "732838942052",
+    "project_id": "boua-ea452",
+    "storage_bucket": "boua-ea452.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:732838942052:android:d7611cda703208c49c1671",
+        "android_client_info": {
+          "package_name": "com.avtrack"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_Jsg8a4cc7Bk12ZMp0m7Rk9FtEZcLg8o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
