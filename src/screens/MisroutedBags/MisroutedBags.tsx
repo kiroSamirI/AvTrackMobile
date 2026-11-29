@@ -89,15 +89,11 @@ const MisroutedBags: FunctionComponent<MisroutedBagsProps> = () => {
 
   const onFlightPress = useCallback((item: Flight) => {
     Logger.debug("MisroutedBags", "Flight selected:", item);
-    navigation.navigate(SCREENS.SCANNING, {
-      type: "LOSTBAGS",
-      user_id: userInfo?.pk,
+    navigation.navigate(SCREENS.STOREAIRLINES, {
+      purpose: "misrouted",
       airportId: item.pk,
+      userId: userInfo?.pk,
       beltName: belt.userBelt?.qr_for?.name,
-      flight_date: item?.created_at,
-      status: item?.status || "",
-      withBack: true,
-      isMisrouted: true,
     });
   }, []);
 

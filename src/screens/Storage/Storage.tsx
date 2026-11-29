@@ -10,6 +10,9 @@ import SectionCard from "@shared-components/SectionCard/SectionCard";
 import { SCREENS } from "@shared-constants";
 import React, { FC, useCallback, useEffect, useState } from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
+import Button from "@shared-components/Button";
+import TextWrapper from "@shared-components/TextWrapper/TextWrapper";
+import fonts from "@fonts";
 import RenderHtml from "react-native-render-html";
 import { useDispatch, useSelector } from "react-redux";
 import { ThunkDispatch } from "redux-thunk";
@@ -139,9 +142,9 @@ const StorageScreen: FC<StorageProps> = () => {
               <SectionCard
                 airline={storeData?.location ?? ""}
                 onCardPress={() => {
-                  navigation.navigate(SCREENS.SECTIONDETAILS, {
-                    sectionId: item.pk,
-                    sectionName: item.name,
+                  navigation.navigate(SCREENS.STOREAIRLINES, {
+                    areaId: item.pk,
+                    areaName: item.name,
                     status: item.status,
                   });
                 }}
@@ -200,6 +203,30 @@ const StorageScreen: FC<StorageProps> = () => {
           onFilterSuccess={() => {}}
           filterKey=""
         />
+        <View style={styles.actionRow}>
+          <Button
+            onPress={() => navigation.navigate(SCREENS.STOREDELIVER)}
+            customStyle={styles.deliverButton}
+          >
+            <TextWrapper color="white" fontFamily={fonts.poppins.semiBold}>
+              {localStrings.deliverBags}
+            </TextWrapper>
+          </Button>
+          <Button
+            onPress={() =>
+              navigation.navigate(SCREENS.SCANNING, {
+                type: "reStore",
+                withBack: true,
+                title: localStrings.reStoreBags,
+              })
+            }
+            customStyle={styles.reStoreButton}
+          >
+            <TextWrapper color="#002788" fontFamily={fonts.poppins.semiBold}>
+              {localStrings.reStoreBags}
+            </TextWrapper>
+          </Button>
+        </View>
 
         <View style={styles.infoCardsRow}>
           <InfoCard
@@ -257,6 +284,21 @@ const styles = StyleSheet.create({
   },
   headerContent: {
     marginHorizontal: responsiveStyles.width(5),
+  },
+  actionRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+  },
+  deliverButton: {
+    flex: 1,
+    backgroundColor: "#002788",
+  },
+  reStoreButton: {
+    flex: 1,
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#002788",
   },
   infoCardsRow: {
     flexDirection: "row",

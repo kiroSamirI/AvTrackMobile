@@ -18,9 +18,8 @@ const useScannerUnitech = () => {
     Logger.debug("useScannerUnitech", scannedData);
     return () => {
       subscription.remove();
-      resetScanData();
     };
-  }, [scannedData]);
+  }, []);
   return { scannedData, resetScanData };
 };
 export default useScannerUnitech;

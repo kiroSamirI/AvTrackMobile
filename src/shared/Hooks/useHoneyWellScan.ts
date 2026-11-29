@@ -20,6 +20,8 @@ const UseHoneyWellScan = (
   sectionStoreParams?: {
     sectionID?: string;
     status?: string;
+    flightId?: string;
+    airlineId?: string;
   },
   params?: {
     flight_id?: string;
@@ -131,15 +133,16 @@ const UseHoneyWellScan = (
   const addBagToSectionStoreHandler = useCallback(
     async (args: { bagTagNumber: string }) => {
       try {
-        const result = await StoreService.addBagToSection({
+        await StoreService.intakeBag({
           areaId: sectionStoreParams?.sectionID || "",
-          bagId: args.bagTagNumber,
+          bagTagNo: args.bagTagNumber,
           status: sectionStoreParams?.status,
+          flightId: sectionStoreParams?.flightId,
+          airlineId: sectionStoreParams?.airlineId,
         });
-        Logger.debug("useHoneyWellScan", result, "addBagToSectionStoreHandler");
         showToast(true);
       } catch (err: any) {
-        if (err?.status == 300) {
+        if (err?.status == 300 && !sectionStoreParams?.flightId) {
           redirect({
             extraProps: {
               bagTagNo: args?.bagTagNumber,

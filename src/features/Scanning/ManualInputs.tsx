@@ -7,7 +7,7 @@ import { GetQRService, QrBody } from "@services/Apis/qrGates";
 import { StoreService } from "@services/Apis/store";
 import TextWrapper from "@shared-components/TextWrapper/TextWrapper";
 import { SCREENS } from "@shared-constants";
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View, Text, StyleSheet } from "react-native";
 import { CodeField, Cursor } from "react-native-confirmation-code-field";
@@ -26,6 +26,8 @@ const ManualInputs = (props: {
     sectionID: string;
     status: string;
     sectionName?: string;
+    flightId?: string;
+    airlineId?: string;
   };
   showToast: (success: boolean, message?: string) => void;
   lostRequestNumber: string;
@@ -38,10 +40,20 @@ const ManualInputs = (props: {
     status?: string;
     isMisrouted?: boolean;
     airportId?: string;
+    airlineId?: string;
+    pk?: string;
+    originalAirline?: string;
+    originalFlight?: string;
+    passengerName?: string;
+    organization?: string;
   };
   setSuccess?: React.Dispatch<React.SetStateAction<boolean>>;
 }) => {
   const { params, showToast } = props;
+  const paramsRef = useRef(props.params);
+  paramsRef.current = props.params;
+  const lostRequestRef = useRef(props.lostRequestNumber);
+  lostRequestRef.current = props.lostRequestNumber;
   const navigate = useNavigation<any>();
   const dispatch = useDispatch();
 
@@ -63,18 +75,51 @@ const ManualInputs = (props: {
 
   const lostBagsHandler = useCallback(
     async (args: { bagTagNumber: string; requestId?: string }) => {
+      const currentParams = paramsRef.current;
       try {
         const result = await LostRequestService.lostRequestsAssign({
           bagTagNumber: args.bagTagNumber,
-          lostRequestNumber: props?.lostRequestNumber,
-          isMisrouted: props?.params?.isMisrouted,
-          airportId: props?.params?.airportId,
+          lostRequestNumber: lostRequestRef.current,
+          isMisrouted: currentParams?.isMisrouted,
+          airportId: currentParams?.airportId,
+          flightId: currentParams?.pk,
+          airlineId: currentParams?.airlineId,
+          originalAirline: currentParams?.originalAirline,
+          originalFlight: currentParams?.originalFlight,
         });
         props.showToast(true);
         // setSuccess?.(true)
         return result;
       } catch (err) {
         const error = err as any;
+        if (
+          (error?.status == 300 || error?.status == 305) &&
+          currentParams?.pk
+        ) {
+          if (
+            !currentParams.originalAirline?.trim() ||
+            !currentParams.originalFlight?.trim()
+          ) {
+            props.showToast(false, localStrings.empty);
+            return null;
+          }
+          try {
+            await LostRequestService.assignNotExistedBagAsRush({
+              bagTagNo: args.bagTagNumber,
+              flightId: currentParams?.pk,
+              lostRequestId: lostRequestRef.current,
+              airline: currentParams?.airlineId,
+              isMisrouted: currentParams?.isMisrouted,
+              airportId: currentParams?.airportId,
+              originalAirline: currentParams?.originalAirline,
+              originalFlight: currentParams?.originalFlight,
+            });
+            props.showToast(true);
+          } catch (assignError: any) {
+            props.showToast(false, assignError?.data?.message);
+          }
+          return null;
+        }
         if (error?.status == 300) {
           redirect({
             extraProps: {
@@ -124,16 +169,17 @@ const ManualInputs = (props: {
   const addBagToSectionStoreHandler = useCallback(
     async (args: { bagTagNumber: string }) => {
       try {
-        const result = await StoreService.addBagToSection({
+        await StoreService.intakeBag({
           areaId: props?.sectionStoreParams?.sectionID || "",
-          bagId: args.bagTagNumber,
+          bagTagNo: args.bagTagNumber,
           status: props?.sectionStoreParams?.status,
+          flightId: props?.sectionStoreParams?.flightId,
+          airlineId: props?.sectionStoreParams?.airlineId,
         });
-        Logger.debug("Scanning", result, "addBagToSectionStoreHandler");
         props.showToast(true);
       } catch (err) {
         const error = err as any;
-        if (error?.status == 300) {
+        if (error?.status == 300 && !props?.sectionStoreParams?.flightId) {
           redirect({
             extraProps: {
               showToast: props.showToast,
@@ -150,7 +196,7 @@ const ManualInputs = (props: {
             bag: error?.data?.data?.bag,
             storeBagId: error?.data?.data?.pk,
           });
-        } else if (error?.status == 305) {
+        } else if (error?.status == 305 && !props?.sectionStoreParams?.flightId) {
           navigate.navigate(SCREENS.NOTESISTEDBEFOREAIRLINE, {
             destination: props?.type?.toLocaleLowerCase()?.includes("store")
               ? "store"
@@ -242,6 +288,42 @@ const ManualInputs = (props: {
       (async () => {
         await assignBagToUnloaded({ code: args.code });
       })();
+    } else if (props?.type === "reStore") {
+      try {
+        await StoreService.reStoreBag({ bagTagNo: args.code });
+        showToast(true, args.code);
+      } catch (err: any) {
+        showToast(false, err?.data?.message ?? err?.message);
+      }
+    } else if (props?.type === "deliverStore") {
+      try {
+        const response = await BagsService.getBagsByStatusORByID({
+          bag_tag_no: args.code,
+          page: 1,
+        });
+        const payload = response as any;
+        const bags = Array.isArray(payload?.data?.data)
+          ? payload.data.data
+          : Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload)
+          ? payload
+          : [];
+        const bagId = bags[0]?.pk || bags[0]?.bag?.pk;
+        if (!bagId) {
+          showToast(false, args.code);
+          return;
+        }
+        await BagsService.bagsUpdateStatus({
+          bagId: String(bagId),
+          status: "DELIVERED",
+          passengerName: params?.passengerName,
+          organization: params?.organization,
+        });
+        showToast(true, args.code);
+      } catch (err: any) {
+        showToast(false, err?.data?.message ?? err?.message);
+      }
     }
 
     resetField("code");

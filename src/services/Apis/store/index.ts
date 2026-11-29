@@ -133,6 +133,51 @@ class StoreService {
     }
   }
 
+  public static async reStoreBag({ bagTagNo }: { bagTagNo: string }) {
+    try {
+      const response = await httpClient.post("mobile/bags-re-store", {
+        bag_tag_no: bagTagNo,
+      });
+      Logger.info("StoreService", "reStoreBag", { response });
+      return response.data;
+    } catch (err) {
+      Logger.error("StoreService", "reStoreBag", { err });
+      throw err;
+    }
+  }
+
+  public static async intakeBag({
+    bagTagNo,
+    areaId,
+    status,
+    flightId,
+    airlineId,
+  }: {
+    bagTagNo: string;
+    areaId?: string;
+    status?: string;
+    flightId?: string;
+    airlineId?: string;
+  }) {
+    try {
+      return await this.addBagToSection({
+        bagId: bagTagNo,
+        areaId,
+        status,
+      });
+    } catch (err: any) {
+      if ((err?.status === 300 || err?.status === 305) && flightId) {
+        return await this.addNotExistedBagToSection({
+          bagTagNo,
+          areaId,
+          flightId,
+          airline: airlineId,
+        });
+      }
+      throw err;
+    }
+  }
+
   public static async addNotExistedBagToSection({
     bagTagNo,
     areaId,

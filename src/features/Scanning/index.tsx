@@ -11,7 +11,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  NativeModules,
 } from "react-native";
 import LinearGradient from "react-native-linear-gradient";
 import ManualInputs from "./ManualInputs";
@@ -40,7 +39,6 @@ import { localStrings } from "shared/localization";
 import { clearUserInfoInfo } from "utils/store/slices/userInfo";
 import useScanner from "shared/Hooks/useScanner";
 import Logger from "utils/Logger";
-const { ScannerModule } = NativeModules;
 
 const Scanning = () => {
   const navigate = useNavigation<SuccessQrGateScreenNavigationProp | any>();
@@ -74,7 +72,7 @@ const Scanning = () => {
       Toast.show({
         text1Style: { fontFamily: fonts.poppins.black },
         type: "success",
-        text1: localStrings.successToastDescription,
+        text1: message ?? localStrings.successToastDescription,
         visibilityTime: 2000,
       });
     } else {
@@ -116,6 +114,11 @@ const Scanning = () => {
       beltName: route.params.beltName,
       isMisrouted: route?.params?.isMisrouted,
       airportId: route?.params?.airportId,
+      airlineId: route?.params?.airlineId,
+      originalAirline: route?.params?.originalAirline,
+      originalFlight: route?.params?.originalFlight,
+      passengerName: route?.params?.passengerName,
+      organization: route?.params?.organization,
     },
   );
 
@@ -161,7 +164,9 @@ const Scanning = () => {
           {type === "BAGS" ||
           type === "LOSTBAGS" ||
           type === "assignBags" ||
-          type === "unloaded" ? (
+          type === "unloaded" ||
+          type === "deliverStore" ||
+          type === "reStore" ? (
             <View style={styles.scannerBackground}>
               <Image source={images.Scanner} resizeMode="contain" />
             </View>
@@ -174,7 +179,9 @@ const Scanning = () => {
             color="#A4A2A2"
             style={[styles.scanDescription, { marginTop: type === "LOSTBAGS" ? 10 : 20 }]}
             text={
-              type === "unloaded"
+              type === "unloaded" ||
+              type === "deliverStore" ||
+              type === "reStore"
                 ? localStrings.barcodeDescription
                 : localStrings.qrDescription
             }
@@ -337,7 +344,22 @@ const Scanning = () => {
       headerLeftSideComponent={
         type === "scanBelt" || type === "scanCar" ? logoutButton() : <></>
       }
-      headerRightSideComponent={type === "scanBelt" ? <SkipButton /> : <></>}
+      headerRightSideComponent={
+        type === "scanBelt" ? (
+          <SkipButton />
+        ) : type === "deliverStore" ? (
+          <TouchableOpacity
+            onPress={() => navigate.goBack()}
+            style={styles.skipButton}
+          >
+            <TextWrapper color="white" fontFamily={fonts.poppins.semiBold}>
+              {localStrings.anotherPassenger}
+            </TextWrapper>
+          </TouchableOpacity>
+        ) : (
+          <></>
+        )
+      }
       onBack={() => {
         if (!warnning) {
           setWarning(true);
@@ -350,8 +372,11 @@ const Scanning = () => {
       <TextWrapper color="#FFFFFF" style={styles.text}>
         {type === "scanBelt" || type === "scanCar"
           ? route?.params?.title
-          : route?.params?.title
-          ? localStrings.scanbarcode
+          : (type === "addBagToSectionStore" ||
+              type === "LOSTBAGS" ||
+              type === "reStore") &&
+            route?.params?.title
+          ? `${localStrings.scanbarcode} — ${route.params.title}`
           : localStrings.scanbarcode}
       </TextWrapper>
       <View style={styles.mainContent}>
@@ -360,7 +385,9 @@ const Scanning = () => {
       <View style={styles.buttonContainer}>
         {renderButton(
           "scanQr",
-          type === "unloaded"
+          type === "unloaded" ||
+          type === "deliverStore" ||
+          type === "reStore"
             ? localStrings.scanbarcode || ""
             : localStrings.scanqr || "",
         )}

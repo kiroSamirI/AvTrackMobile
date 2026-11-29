@@ -19,7 +19,7 @@ import _ from "lodash";
 import LottieView from "lottie-react-native";
 import { BagDetailsScreenRouteProp } from "navigation";
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Image, StyleSheet, View } from "react-native";
+import { Alert, Image, Platform, StyleSheet, View } from "react-native";
 import Share from "react-native-share";
 import Icon, { IconType } from "react-native-dynamic-vector-icons";
 import { TouchableOpacity } from "react-native-gesture-handler";
@@ -375,7 +375,8 @@ const BagDetails = () => {
 
   return (
     <Screen
-      backButtonTitle={`Bag#${params?.bag?.bag_tag_no}`}
+      title={`Bag#${params?.bag?.bag_tag_no}`}
+      backButtonTitle={localStrings.back}
       titleProps={{
         fontFamily: fonts.poppins.semiBold,
         bottom: 8,
@@ -548,6 +549,9 @@ const BagDetails = () => {
                   name={"organization"}
                   placeholder={localStrings.organization}
                   returnKeyType="next"
+                  keyboardType="default"
+                  autoCapitalize="words"
+                  styleInput={styles.bilingualInput}
                   rules={{
                     required: {
                       value: true,
@@ -561,6 +565,9 @@ const BagDetails = () => {
                   name={"passengerName"}
                   placeholder={localStrings.passengerName?.placeholder}
                   returnKeyType="next"
+                  keyboardType="default"
+                  autoCapitalize="words"
+                  styleInput={styles.bilingualInput}
                   rules={{
                     required: {
                       value: true,
@@ -673,6 +680,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginVertical: 10,
     paddingHorizontal: 10,
+  },
+  bilingualInput: {
+    fontFamily: Platform.OS === "android" ? "sans-serif" : undefined,
   },
   loadingContainer: {
     justifyContent: "center",

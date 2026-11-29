@@ -31,6 +31,10 @@ interface LostRequestsAssignParams {
   lostRequestNumber: string;
   isMisrouted?: boolean;
   airportId?: string;
+  flightId?: string;
+  airlineId?: string;
+  originalAirline?: string;
+  originalFlight?: string;
 }
 
 interface GetHistoryParams {
@@ -60,6 +64,10 @@ class LostRequestService {
         bag_tags_numbers: [params?.bagTagNumber],
         is_misrouted: params?.isMisrouted ?? false,
         airport_id: params?.airportId,
+        flight_id: params?.flightId,
+        airline_id: params?.airlineId,
+        original_airline: params?.originalAirline,
+        original_flight: params?.originalFlight,
       });
       Logger.debug("LostRequestsService", "lostRequestsAssign", {
         response: response.data,

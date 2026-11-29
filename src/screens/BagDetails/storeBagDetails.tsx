@@ -14,7 +14,7 @@ import _ from "lodash";
 import LottieView from "lottie-react-native";
 import { StoreBagDetailsScreenRouteProp } from "navigation";
 import React, { useCallback, useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import { useDispatch } from "react-redux";
 import { ThunkDispatch } from "redux-thunk";
@@ -205,7 +205,8 @@ const StoreBagDetails = () => {
   };
   return (
     <Screen
-      backButtonTitle={`Bag#${bagDetails?.bag?.bag_tag_no}`}
+      title={`Bag#${bagDetails?.bag?.bag_tag_no}`}
+      backButtonTitle={localStrings.back}
       titleProps={{
         fontFamily: fonts.poppins.semiBold,
         bottom: 8,
@@ -340,6 +341,9 @@ const StoreBagDetails = () => {
                   name={"organization"}
                   placeholder={localStrings.organization}
                   returnKeyType="next"
+                  keyboardType="default"
+                  autoCapitalize="words"
+                  styleInput={styles.bilingualInput}
                   rules={{
                     required: {
                       value: true,
@@ -353,6 +357,9 @@ const StoreBagDetails = () => {
                   name={"passengerName"}
                   placeholder={localStrings.passengerName?.placeholder}
                   returnKeyType="next"
+                  keyboardType="default"
+                  autoCapitalize="words"
+                  styleInput={styles.bilingualInput}
                   rules={{
                     required: {
                       value: true,
@@ -467,6 +474,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     marginVertical: 10,
     paddingHorizontal: 10,
+  },
+  bilingualInput: {
+    fontFamily: Platform.OS === "android" ? "sans-serif" : undefined,
   },
 
   inlineStyle1: { justifyContent: "center", alignItems: "center", marginTop: 150, },

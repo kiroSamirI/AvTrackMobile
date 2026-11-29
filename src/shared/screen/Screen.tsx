@@ -1,7 +1,14 @@
-import { useTheme } from "@react-navigation/native";
+import { useNavigation, useRoute, useTheme } from "@react-navigation/native";
 import React, { FC, ReactNode, useMemo } from "react";
 import createStyles from "./Screen.styles";
-import { View, TouchableOpacity, ViewStyle, StyleSheet } from "react-native";
+import {
+  Platform,
+  Text as Label,
+  View,
+  TouchableOpacity,
+  ViewStyle,
+  StyleSheet,
+} from "react-native";
 import Icon, { IconType } from "react-native-dynamic-vector-icons";
 import Text from "@shared-components/TextWrapper/TextWrapper";
 import fonts from "@fonts";
@@ -9,6 +16,10 @@ import LinearGradient from "react-native-linear-gradient";
 import { responsiveStyles } from "utils/responsiveness/responsive";
 import { useLanguageStore } from "utils/context/languageContext/LanguageContext";
 import Logger from "utils/Logger";
+import { useSelector } from "react-redux";
+import { RootState } from "utils/store";
+import { SCREENS } from "@shared-constants";
+import { localStrings } from "shared/localization";
 
 interface HeaderControlsProps {
   title?: string;
@@ -25,6 +36,7 @@ interface HeaderControlsProps {
   onBack?: () => void;
   onHelp?: () => void;
   height?: number;
+  withGradientBackground?: boolean;
 }
 
 interface HeaderProps extends HeaderControlsProps {
@@ -37,6 +49,39 @@ interface ScreenProps extends HeaderProps {
   withGradient?: boolean;
 }
 
+const headerSideStyle = { flexDirection: "row" as const, alignItems: "center" as const };
+
+const ChangeStoreButton = ({ color }: { color: string }) => {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const roles = useSelector(
+    (state: RootState) => state.userInfo.userInfo?.role,
+  );
+  const isStore = !!roles?.some((role) => role.name?.toLowerCase() === "store");
+  const isScanningStore =
+    route.name === SCREENS.SCANNING && route.params?.type === "scanBelt";
+  if (!isStore || isScanningStore) {
+    return null;
+  }
+  return (
+    <TouchableOpacity
+      style={styles.changeStoreButton}
+      onPress={() =>
+        navigation.navigate(SCREENS.SCANNING, {
+          type: "scanBelt",
+          withBack: true,
+          title: localStrings.changeStore,
+        })
+      }
+    >
+      <Icon name="swap" type={IconType.AntDesign} size={18} color={color} />
+      <Label style={[styles.changeStoreText, { color }]}>
+        {localStrings.changeStore || "تغيير المخزن"}
+      </Label>
+    </TouchableOpacity>
+  );
+};
+
 const HeaderControls: FC<HeaderControlsProps> = ({
   title,
   titleProps,
@@ -48,6 +93,7 @@ const HeaderControls: FC<HeaderControlsProps> = ({
   backButtonTitle,
   headerRightSideComponent,
   headerLeftSideComponent,
+  withGradientBackground,
 }) => {
   const isRTL = useLanguageStore((s) => s.isRTL);
   const backIconName = isRTL ? "arrowright" : "arrowleft";
@@ -102,7 +148,7 @@ const HeaderControls: FC<HeaderControlsProps> = ({
           ) : null}
         </View>
       }
-      <View>
+      <View style={headerSideStyle}>
         {
           /* close button */
           withClose ? (
@@ -111,6 +157,11 @@ const HeaderControls: FC<HeaderControlsProps> = ({
             </TouchableOpacity>
           ) : null
         }
+        <ChangeStoreButton
+          color={
+            whiteBackground || !withGradientBackground ? "#002788" : "#FFFFFF"
+          }
+        />
         {headerRightSideComponent ? headerRightSideComponent : null}
       </View>
     </View>
@@ -137,7 +188,7 @@ const Screen: FC<ScreenProps> = (props) => {
         end={{ x: 0.5, y: 1 }}
         style={styles.gradient}
       >
-        <Header {...props} />
+        <Header {...props} withGradientBackground />
         {props.children}
       </LinearGradient>
     </>
@@ -166,5 +217,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   container: { height: "100%", flex: 1, backgroundColor: "white" },
+  changeStoreButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginHorizontal: 8,
+  },
+  changeStoreText: {
+    fontSize: 14,
+    fontFamily: Platform.OS === "android" ? "sans-serif" : undefined,
+  },
 });
 export default Screen;

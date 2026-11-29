@@ -1,4 +1,7 @@
 import { useNavigation, useTheme } from "@react-navigation/native";
+import { useSelector } from "react-redux";
+import { SCREENS } from "@shared-constants";
+import { RootState } from "utils/store";
 import { AirlinesService } from "@services/Apis/airlines";
 import { AirportsService } from "@services/Apis/Airports";
 import Button from "@shared-components/Button";
@@ -40,7 +43,11 @@ function transformData(data: Airline[]): TransformedData[] {
 }
 
 const UnidetifiedBag: FunctionComponent<UnidetifiedBagProps> = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
+  const { userInfo } = useSelector((state: RootState) => state.userInfo);
+  const isStore = !!userInfo?.role?.some(
+    (role) => role.name?.toLowerCase() === "store",
+  );
   const setSelectedAirport = (_value: any) => {};
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [formattedDate, setFormattedDate] = useState("");
@@ -320,9 +327,30 @@ const UnidetifiedBag: FunctionComponent<UnidetifiedBagProps> = () => {
         text2: localStrings.toastSucces,
         visibilityTime: 2000,
       });
+      if (isStore) {
+        const home = [...(navigation.getState()?.routes ?? [])]
+          .reverse()
+          .find((route: { name: string }) =>
+            [
+              SCREENS.RUSHHOME,
+              SCREENS.STORAGEHOME,
+              SCREENS.BELTHOME,
+            ].includes(route.name),
+          );
+        if (home) {
+          navigation.navigate(home.name, { screen: SCREENS.STORAGE });
+          return;
+        }
+      }
       navigation.goBack();
     }
-  }, [unidetifiedBagError, unidetifiedBagResponse, unidetifiedBagLoading]);
+  }, [
+    unidetifiedBagError,
+    unidetifiedBagResponse,
+    unidetifiedBagLoading,
+    isStore,
+    navigation,
+  ]);
   return (
     <Screen
       title={localStrings.UnidentifiedBag}

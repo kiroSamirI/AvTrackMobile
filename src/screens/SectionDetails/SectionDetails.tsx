@@ -1,6 +1,7 @@
 import { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { StoreService } from "@services/Apis/store";
+import { SCREENS } from "@shared-constants";
 import FlatListWithPagination from "@shared-components/FlatListWithPagination/FlatListWithPagination";
 import FlightCard from "@shared-components/FlightCard/FlightCard";
 import SearchBar from "@shared-components/SearchBar/SearchBar";
@@ -184,13 +185,10 @@ const SectionDetails: FC<SectionDetailsProps> = () => {
       <TouchableOpacity
         style={styles.floatingButtonContainer}
         onPress={() => {
-          navigation.replace("Scanning", {
-            type: "addBagToSectionStore",
-            sectionInfo: {
-              sectionID: route.params?.sectionId,
-              status: route.params?.status,
-              sectionName: route.params.sectionName,
-            },
+          navigation.navigate(SCREENS.STOREAIRLINES, {
+            areaId: route.params?.sectionId,
+            areaName: route.params?.sectionName,
+            status: route.params?.status,
           });
         }}
       >

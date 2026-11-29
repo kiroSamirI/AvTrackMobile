@@ -48,6 +48,9 @@ import { useRedirection } from "utils/hooks/useRedirection";
 import { Belt } from "shared/@types/Belt";
 import UserHistoryScreen from "@screens/UserHistory/UserHistoryScreen";
 import StoreBagDetails from "@screens/BagDetails/storeBagDetails";
+import StoreDeliver from "@screens/StoreDeliver/StoreDeliver";
+import StoreAirlines from "@screens/StoreIntake/StoreAirlines";
+import StoreFlights from "@screens/StoreIntake/StoreFlights";
 import AssignNotExistedBags from "@screens/AssignNotExistedBags/AssignNotExistedBags";
 import AssignNotExistedBagsAirline from "@screens/AssignNotExistedBagsAirline/AssignNotExistedBagsAirline";
 import { AssignDestination } from "shared/Hooks/useNotExistedBagsRedirection";
@@ -102,6 +105,26 @@ export type RootStackParamList = {
   };
   [SCREENS.NEEDHELP]: undefined;
   [SCREENS.SECTIONDETAILS]: { sectionId: string; sectionName: string };
+  [SCREENS.STOREAIRLINES]: {
+    areaId?: string;
+    areaName?: string;
+    status?: string;
+    purpose?: "store" | "misrouted";
+    airportId?: string;
+    userId?: string;
+    beltName?: string;
+  };
+  [SCREENS.STOREFLIGHTS]: {
+    areaId?: string;
+    areaName?: string;
+    status?: string;
+    airlineId: string;
+    airlineName: string;
+    purpose?: "store" | "misrouted";
+    airportId?: string;
+    userId?: string;
+    beltName?: string;
+  };
   [SCREENS.FLIGHTDETAILS]: { flightPk: string };
   [SCREENS.BAGDETAILS]: { bag: Bag; submitBtnStatus: string };
   [SCREENS.STOREBAGDETAILS]: {
@@ -109,6 +132,7 @@ export type RootStackParamList = {
     submitBtnStatus: string;
     storeBagId?: string;
   };
+  [SCREENS.STOREDELIVER]: undefined;
   [SCREENS.SUCCESSQRGATE]: {
     success?: boolean;
     title?: string;
@@ -152,10 +176,17 @@ export type RootStackParamList = {
       sectionID: string;
       status: string;
       sectionName: string;
+      flightId?: string;
+      airlineId?: string;
     };
     isMisrouted?: boolean;
     airportId?: string;
+    airlineId?: string;
+    originalAirline?: string;
+    originalFlight?: string;
     title?: string;
+    passengerName?: string;
+    organization?: string;
   };
   [SCREENS.LOSTREQUESTDETAILS]: {
     lostRequest?: FlightData;
@@ -378,7 +409,16 @@ const TabNavigation = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+const hasUserRole = (
+  roles: { name?: string }[] | undefined,
+  roleName: string,
+) => !!roles?.some((role) => role.name?.toLowerCase() === roleName);
+
 const BeltTabNavigation = () => {
+  const { userInfo } = useSelector((state: RootState) => state.userInfo);
+  const isRush = hasUserRole(userInfo?.role, "rush");
+  const isStore = hasUserRole(userInfo?.role, "store");
+
   return (
     <TabNavigation>
       <>
@@ -395,18 +435,33 @@ const BeltTabNavigation = () => {
         <Tab.Screen
           name={SCREENS.SCAN}
           component={ScanScreen}
-          options={{ title: localStrings.rushTab }}
+          options={{
+            title: localStrings.rushTab,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: "none" },
+          }}
         />
-        <Tab.Screen
-          name={SCREENS.UNIDENTIFIEDBAGFORM}
-          component={UnidetifiedBagForm}
-          options={{ title: localStrings.UnidentifiedBag }}
-        />
-        <Tab.Screen
-          name={SCREENS.MISROUTEDBAGS}
-          component={MisroutedBags}
-          options={{ title: localStrings.misroutedBags }}
-        />
+        {isRush ? (
+          <>
+            <Tab.Screen
+              name={SCREENS.UNIDENTIFIEDBAGFORM}
+              component={UnidetifiedBagForm}
+              options={{ title: localStrings.UnidentifiedBag }}
+            />
+            <Tab.Screen
+              name={SCREENS.MISROUTEDBAGS}
+              component={MisroutedBags}
+              options={{ title: localStrings.misroutedBags }}
+            />
+          </>
+        ) : null}
+        {isStore ? (
+          <Tab.Screen
+            name={SCREENS.STORAGE}
+            component={StorageScreen}
+            options={{ title: localStrings.storage }}
+          />
+        ) : null}
       </>
     </TabNavigation>
   );
@@ -438,37 +493,55 @@ const UnloadedRXAndLeftBehindTabNavigation = () => {
 };
 
 const RushTabNavigation = () => {
-  // const scheme = useColorScheme();
-  // const isDarkMode = scheme === "dark";
+  const { userInfo } = useSelector((state: RootState) => state.userInfo);
+  const isRush = hasUserRole(userInfo?.role, "rush");
+  const isStore = hasUserRole(userInfo?.role, "store");
+
   return (
     <TabNavigation>
       <Tab.Screen
         name={SCREENS.SCAN}
         component={ScanScreen}
-        options={{ title: localStrings.rushTab }}
+        options={{
+          title: localStrings.rushTab,
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: "none" },
+        }}
       />
-      <Tab.Screen
-        name={SCREENS.UNIDENTIFIEDBAGFORM}
-        component={UnidetifiedBagForm}
-        options={{ title: localStrings.UnidentifiedBag }}
-      />
+      {isRush ? (
+        <Tab.Screen
+          name={SCREENS.UNIDENTIFIEDBAGFORM}
+          component={UnidetifiedBagForm}
+          options={{ title: localStrings.UnidentifiedBag }}
+        />
+      ) : null}
       <Tab.Screen
         name={SCREENS.HISTORY}
         component={HistoryScreen}
         options={{ title: localStrings.historyTab }}
       />
-      <Tab.Screen
-        name={SCREENS.MISROUTEDBAGS}
-        component={MisroutedBags}
-        options={{ title: localStrings.misroutedBags }}
-      />
+      {isRush ? (
+        <Tab.Screen
+          name={SCREENS.MISROUTEDBAGS}
+          component={MisroutedBags}
+          options={{ title: localStrings.misroutedBags }}
+        />
+      ) : null}
+      {isStore ? (
+        <Tab.Screen
+          name={SCREENS.STORAGE}
+          component={StorageScreen}
+          options={{ title: localStrings.storage }}
+        />
+      ) : null}
     </TabNavigation>
   );
 };
 
 const StorageTabNavigation = () => {
-  // const scheme = useColorScheme();
-  // const isDarkMode = scheme === "dark";
+  const { userInfo } = useSelector((state: RootState) => state.userInfo);
+  const isRush = hasUserRole(userInfo?.role, "rush");
+
   return (
     <TabNavigation>
       <Tab.Screen
@@ -476,6 +549,20 @@ const StorageTabNavigation = () => {
         component={StorageScreen}
         options={{ title: localStrings.storage }}
       />
+      {isRush ? (
+        <>
+          <Tab.Screen
+            name={SCREENS.UNIDENTIFIEDBAGFORM}
+            component={UnidetifiedBagForm}
+            options={{ title: localStrings.UnidentifiedBag }}
+          />
+          <Tab.Screen
+            name={SCREENS.MISROUTEDBAGS}
+            component={MisroutedBags}
+            options={{ title: localStrings.misroutedBags }}
+          />
+        </>
+      ) : null}
       <Tab.Screen
         name={SCREENS.HISTORY}
         component={HistoryScreen}
@@ -605,7 +692,10 @@ const AuthNavigation = () => {
           name={SCREENS.SECTIONDETAILS}
           component={SectionDetails}
         />
+        <Stack.Screen name={SCREENS.STOREAIRLINES} component={StoreAirlines} />
+        <Stack.Screen name={SCREENS.STOREFLIGHTS} component={StoreFlights} />
         <Stack.Screen name={SCREENS.BAGDETAILS} component={BagDetails} />
+        <Stack.Screen name={SCREENS.STOREDELIVER} component={StoreDeliver} />
         <Stack.Screen
           name={SCREENS.STOREBAGDETAILS}
           component={StoreBagDetails}
