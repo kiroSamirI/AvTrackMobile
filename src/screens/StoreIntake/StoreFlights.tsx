@@ -49,6 +49,31 @@ const formatDate = (date: Date) => {
   return `${date.getFullYear()}-${month}-${day}`;
 };
 
+const startOfDay = (value: Date) => {
+  const date = new Date(value);
+  date.setHours(0, 0, 0, 0);
+  return date;
+};
+
+const endOfDay = (value: Date) => {
+  const date = new Date(value);
+  date.setHours(23, 59, 59, 999);
+  return date;
+};
+
+const lastMonthStart = () => {
+  const date = new Date();
+  date.setMonth(date.getMonth() - 1);
+  return startOfDay(date);
+};
+
+const formatHeaderDate = (date: Date) =>
+  date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
 const StoreFlights = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -64,10 +89,12 @@ const StoreFlights = () => {
     beltName,
   } = route.params ?? {};
   const isMisrouted = purpose === "misrouted";
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(() => noonOn(new Date()));
   const [isCalendarVisible, setCalendarVisible] = useState(false);
   const [originalAirline, setOriginalAirline] = useState("");
   const [originalFlight, setOriginalFlight] = useState("");
+  const minDate = lastMonthStart();
+  const maxDate = endOfDay(new Date());
 
   const getFlights = useCallback(
     async (date?: Date) =>
@@ -146,11 +173,15 @@ const StoreFlights = () => {
       <CalendarStrip
         scrollable
         selectedDate={selectedDate}
+        startingDate={selectedDate}
+        minDate={minDate}
+        maxDate={maxDate}
+        datesWhitelist={[{ start: minDate, end: maxDate }]}
         onDateSelected={selectDate}
         onHeaderSelected={() => setCalendarVisible(true)}
         style={styles.calendarStrip}
         calendarColor="white"
-        calendarHeaderFormat="D MMMM YYYY"
+        headerText={formatHeaderDate(selectedDate)}
         calendarHeaderStyle={{ color: "black" }}
         innerStyle={{ flex: 1 }}
         calendarHeaderContainerStyle={{ marginBottom: 10 }}
@@ -172,6 +203,9 @@ const StoreFlights = () => {
         <View style={styles.modalContainer}>
           <View style={styles.calendarContainer}>
             <Calendar
+              current={formatDate(selectedDate)}
+              minDate={formatDate(minDate)}
+              maxDate={formatDate(maxDate)}
               onDayPress={(day) => selectDate(day.dateString)}
               markedDates={{
                 [formatDate(selectedDate)]: {

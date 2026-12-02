@@ -19,7 +19,6 @@ import {
 import Button from "@shared-components/Button";
 import FlatListWithPagination from "@shared-components/FlatListWithPagination/FlatListWithPagination";
 import BottomSheetModal from "@shared-components/Modal";
-import Report from "@shared-components/Report/Report";
 import SearchBar from "@shared-components/SearchBar/SearchBar";
 import { Loading } from "@shared-components/StateModal/StateModal";
 import TextWrapper from "@shared-components/TextWrapper/TextWrapper";
@@ -120,7 +119,6 @@ const LostRequestDetails = () => {
   const [query, setQuery] = useState<string>("");
   const [resetPage, setResetPage] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
-  const [reportModalVisible, setReportModalVisible] = useState<boolean>(false);
   const [bagDetailsData, setBagDetailsData] = useState<any>(false);
   const {
     Bags: {
@@ -270,17 +268,6 @@ const LostRequestDetails = () => {
       onBack={() => {
         navigate.goBack();
       }}
-      headerRightSideComponent={
-        <TouchableOpacity
-          onPress={() => {
-            setReportModalVisible(true);
-          }}
-        >
-          <TextWrapper fontFamily={fonts.poppins.semiBold} color="#E60000">
-            {localStrings.reportButtonTitle}
-          </TextWrapper>
-        </TouchableOpacity>
-      }
     >
       {isLoading ? (
         Loading({
@@ -341,16 +328,6 @@ const LostRequestDetails = () => {
                 })}
             </View>
           )}
-          <Report
-            reportedItem={
-              localStrings.lostRequest + ` ${params?.lostRequest?.pk}`
-            }
-            isVisible={reportModalVisible}
-            onClose={() => {
-              setReportModalVisible(false);
-            }}
-            modelId={lostRequestNumber}
-          />
           <BottomSheetModal
             bottomSheetModalRef={bottomSheetRef}
             enableClose={false}

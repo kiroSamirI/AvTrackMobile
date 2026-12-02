@@ -23,7 +23,6 @@ import { SCREENS } from "@shared-constants";
 import { useSelector } from "react-redux";
 import { RootState } from "utils/store";
 import { localStrings } from "shared/localization";
-import Report from "@shared-components/Report/Report";
 import useKeyboardInfo from "utils/hooks/UseKeyboardInfo";
 import { getStatusStyles } from "@shared-components/FlightCard/FlightCard";
 import { responsiveStyles } from "utils/responsiveness/responsive";
@@ -143,7 +142,6 @@ const FlightsDetails: FC<FlightsDetailsProps> = () => {
   const [bags, setBags] = useState<BagResult[] | []>([]);
   const [query, setQuery] = useState<string>("");
   const [resetPage, setResetPage] = useState<boolean>(false);
-  const [reportModalVisible, setReportModalVisible] = useState<boolean>(false);
   const [endReached, setEndReached] = useState<boolean>(false);
   const { userInfo } = useSelector((state: RootState) => state.userInfo);
   const { belt } = useSelector((state: RootState) => state.belt);
@@ -233,17 +231,6 @@ const FlightsDetails: FC<FlightsDetailsProps> = () => {
       onBack={() => {
         navigation.goBack();
       }}
-      headerRightSideComponent={
-        <TouchableOpacity
-          onPress={() => {
-            setReportModalVisible(true);
-          }}
-        >
-          <Text fontFamily={fonts.poppins.semiBold} color="#E60000">
-            {localStrings.reportButtonTitle}
-          </Text>
-        </TouchableOpacity>
-      }
     >
       <ScrollView
         keyboardShouldPersistTaps={"handled"}
@@ -369,14 +356,6 @@ const FlightsDetails: FC<FlightsDetailsProps> = () => {
         </BottomSheetView>
       </BottomSheetModal>
 
-      <Report
-        reportedItem={`Flight ${data?.flight_number}`}
-        isVisible={reportModalVisible}
-        onClose={() => {
-          setReportModalVisible(false);
-        }}
-        modelId={route.params.flightPk}
-      />
     </Screen>
   );
 };

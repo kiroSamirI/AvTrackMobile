@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
-import { TouchableOpacity } from "react-native-gesture-handler";
 import LottieView from "lottie-react-native";
 import Icon, { IconType } from "react-native-dynamic-vector-icons";
 import Share from "react-native-share";
@@ -10,7 +9,6 @@ import _ from "lodash";
 import fonts from "@fonts";
 import Screen from "shared/screen/Screen";
 import TextWrapper from "@shared-components/TextWrapper/TextWrapper";
-import Report from "@shared-components/Report/Report";
 import Button from "@shared-components/Button";
 import { BagsService } from "@services/Apis/Bags";
 import { BagHistory } from "shared/@types/Flight";
@@ -23,6 +21,7 @@ import Logger from "utils/Logger";
 import { RootStackParamList } from "navigation";
 import Timeline from "shared/components/Timeline";
 import { formatApiDate } from "utils/date";
+import DetailLabelValue from "@shared-components/DetailLabelValue/DetailLabelValue";
 
 type DeliveryRequestBagDetailsRouteProp = RouteProp<
   RootStackParamList,
@@ -53,25 +52,6 @@ interface DeliveryRequestBagResponse {
   unloaded_data: any | null;
   created_at: string;
 }
-
-const LabelAndValue = ({ label, value }: { label?: string; value: string }) => (
-  <View style={styles.labelRow}>
-    <TextWrapper
-      style={styles.labelText}
-      fontFamily={fonts.poppins.regular}
-      color="#7D7D7D"
-    >
-      {label}
-    </TextWrapper>
-    <TextWrapper
-      style={styles.valueText}
-      fontFamily={fonts.poppins.medium}
-      color="#040404"
-    >
-      {value}
-    </TextWrapper>
-  </View>
-);
 
 const SectionTitle = ({ title }: { title?: string }) => (
   <TextWrapper
@@ -127,8 +107,6 @@ const DeliveryRequestBagDetails: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute<DeliveryRequestBagDetailsRouteProp>();
   const { bag } = route.params;
-  const [reportModalVisible, setReportModalVisible] = useState<boolean>(false);
-
   const getBagDetails = useCallback(async () => {
     return await BagsService.getBagDetails({ bagId: bag.pk });
   }, [bag.pk]);
@@ -187,22 +165,10 @@ const DeliveryRequestBagDetails: React.FC = () => {
 
   return (
     <Screen
-      backButtonTitle={`${localStrings.bags} #${bag.bag_tag_no}`}
-      titleProps={{
-        fontFamily: fonts.poppins.semiBold,
-        bottom: 8,
-        marginLeft: -60,
-      }}
+      backButtonTitle={localStrings.back}
       withBack={true}
       whiteBackground={true}
       onBack={() => navigation.goBack()}
-      headerRightSideComponent={
-        <TouchableOpacity onPress={() => setReportModalVisible(true)}>
-          <TextWrapper fontFamily={fonts.poppins.semiBold} color="#E60000">
-            {localStrings.reportButtonTitle}
-          </TextWrapper>
-        </TouchableOpacity>
-      }
     >
       {isLoading ? (
         <View style={styles.loadingContainer}>
@@ -251,20 +217,20 @@ const DeliveryRequestBagDetails: React.FC = () => {
           {/* Bag Info Section */}
           <View style={styles.sectionCard}>
             <SectionTitle title={localStrings.bagInfo} />
-            <LabelAndValue
+            <DetailLabelValue
               label={localStrings.bagTag}
               value={bagDetails?.bag_tag_no || bag.bag_tag_no || ""}
             />
-            <LabelAndValue
+            <DetailLabelValue
               label={localStrings.scanTime}
               value={formatApiDate(bagDetails?.scan_time || bag.scan_time)}
             />
-            <LabelAndValue
+            <DetailLabelValue
               label={localStrings.createdAt}
               value={formatApiDate(bagDetails?.created_at || bag.created_at)}
             />
             {!_.isEmpty(bagDetails?.bag_history?.[0]?.created_at) && (
-              <LabelAndValue
+              <DetailLabelValue
                 label={localStrings.firstScan}
                 value={formatApiDate(bagDetails?.bag_history?.[0]?.created_at)}
               />
@@ -273,7 +239,7 @@ const DeliveryRequestBagDetails: React.FC = () => {
               bagDetails?.bag_history?.[bagDetails?.bag_history?.length - 1]
                 ?.created_at,
             ) && (
-              <LabelAndValue
+              <DetailLabelValue
                 label={localStrings.lastScan}
                 value={formatApiDate(
                   bagDetails?.bag_history?.[bagDetails?.bag_history?.length - 1]
@@ -318,22 +284,22 @@ const DeliveryRequestBagDetails: React.FC = () => {
           {bagDetails?.user && (
             <View style={styles.sectionCard}>
               <SectionTitle title={localStrings.scannedBy} />
-              <LabelAndValue
+              <DetailLabelValue
                 label={localStrings.driverName}
                 value={bagDetails.user.name || ""}
               />
-              <LabelAndValue
+              <DetailLabelValue
                 label={localStrings.Email}
                 value={bagDetails.user.email || ""}
               />
               {bagDetails.user.organization ? (
-                <LabelAndValue
+                <DetailLabelValue
                   label={localStrings.organization}
                   value={bagDetails.user.organization}
                 />
               ) : null}
               {bagDetails.user.role?.[0]?.name ? (
-                <LabelAndValue
+                <DetailLabelValue
                   label={localStrings.role}
                   value={bagDetails.user.role[0].name}
                 />
@@ -354,12 +320,6 @@ const DeliveryRequestBagDetails: React.FC = () => {
           />
         </>
       )}
-      <Report
-        reportedItem={`Bag ${bag.pk}`}
-        isVisible={reportModalVisible}
-        onClose={() => setReportModalVisible(false)}
-        modelId={bag.pk}
-      />
     </Screen>
   );
 };
@@ -408,19 +368,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: responsiveStyles.fontSize(14),
     marginBottom: 10,
-  },
-  labelRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  labelText: {
-    fontSize: responsiveStyles.fontSize(12),
-  },
-  valueText: {
-    fontSize: responsiveStyles.fontSize(12),
-    maxWidth: "60%",
   },
   qrSection: {
     flexDirection: "column",

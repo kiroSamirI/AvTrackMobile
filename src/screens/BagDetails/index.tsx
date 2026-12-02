@@ -8,7 +8,6 @@ import {
 import { AnyAction } from "@reduxjs/toolkit";
 import { BagsService } from "@services/Apis/Bags";
 import Button from "@shared-components/Button";
-import Report from "@shared-components/Report/Report";
 import StateModal from "@shared-components/StateModal/StateModal";
 import TextWrapper from "@shared-components/TextWrapper/TextWrapper";
 import Timeline from "@shared-components/Timeline";
@@ -44,6 +43,7 @@ import {
   requestBluetoothPermissions,
 } from "@services/BluetoothPrinter";
 import Toast from "react-native-toast-message";
+import DetailLabelValue from "@shared-components/DetailLabelValue/DetailLabelValue";
 
 //TO_DO: need refresh here after submit a status
 
@@ -84,26 +84,11 @@ const mapTransactionTimeLine = (
   );
 };
 
-const LabelAndValue = ({
-  label,
-  value,
-}: {
-  label?: string;
-  value: string;
-  status?: "Delivered";
-}) => (
-  <View style={styles.LabelAndValue}>
-    <TextWrapper style={styles.label}>{label}</TextWrapper>
-    <TextWrapper>{value}</TextWrapper>
-  </View>
-);
-
 const BagDetails = () => {
   const navigate = useNavigation();
   const route = useRoute<BagDetailsScreenRouteProp>();
   const { params } = route;
   const [warnning, setWarning] = useState(false);
-  const [reportModalVisible, setReportModalVisible] = useState<boolean>(false);
   const [isDisabled, setIsDisabled] = useState<boolean>(false);
   const withDeliverBtn = params?.submitBtnStatus === "DELIVERED";
   const withRushBtn = params?.submitBtnStatus === "RUSH";
@@ -375,41 +360,23 @@ const BagDetails = () => {
 
   return (
     <Screen
-      title={`Bag#${params?.bag?.bag_tag_no}`}
       backButtonTitle={localStrings.back}
-      titleProps={{
-        fontFamily: fonts.poppins.semiBold,
-        bottom: 8,
-        marginLeft: -60,
-      }}
       withBack={true}
       whiteBackground={true}
       onBack={() => {
         navigate.goBack();
       }}
       headerRightSideComponent={
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            onPress={() => {
-              setReportModalVisible(true);
-            }}
-          >
-            <TextWrapper fontFamily={fonts.poppins.semiBold} color="#E60000">
-              {localStrings.reportButtonTitle}
-            </TextWrapper>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Home"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            onPress={() => {
-              // Each role's home is the root of the stack (see useRedirection).
-              navigate.dispatch(StackActions.popToTop());
-            }}
-          >
-            <Icon type={IconType.Feather} name="home" size={22} color="#002788" />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Home"
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          onPress={() => {
+            navigate.dispatch(StackActions.popToTop());
+          }}
+        >
+          <Icon type={IconType.Feather} name="home" size={22} color="#002788" />
+        </TouchableOpacity>
       }
     >
       {bagLoading ? (
@@ -425,46 +392,54 @@ const BagDetails = () => {
       ) : (
         <>
           <View style={styles.cardContainer}>
-            {LabelAndValue({
-              label: localStrings.flightnumber,
-              value: bagDetails?.flight?.flight_number || "",
-            })}
-            {LabelAndValue({
-              label: localStrings.airline,
-              value: bagDetails?.flight?.airline_name || "",
-            })}
-            {LabelAndValue({
-              label: localStrings.arrivalTime,
-              value: formatApiTimeOnly(bagDetails?.flight?.flight_time),
-            })}
-            {LabelAndValue({
-              label: localStrings.flightDate,
-              value: formatApiDateOnly(bagDetails?.flight?.flight_time),
-            })}
-            {LabelAndValue({
-              label: localStrings.makeupbelt,
-              value: bagDetails?.flight?.makeup_belt || "",
-            })}
-            {LabelAndValue({
-              label: localStrings.claimBelt,
-              value: bagDetails?.flight?.makeup_belt || "",
-            })}
-            {!_.isEmpty(bagDetails?.bag_history?.[0]?.created_at) &&
-              LabelAndValue({
-                label: localStrings.firstScan,
-                value: formatApiDate(bagDetails?.bag_history?.[0]?.created_at),
-              })}
+            <DetailLabelValue
+              label={localStrings.bagTag}
+              value={
+                bagDetails?.bag_tag_no || params?.bag?.bag_tag_no || ""
+              }
+            />
+            <DetailLabelValue
+              label={localStrings.flightnumber}
+              value={bagDetails?.flight?.flight_number || ""}
+            />
+            <DetailLabelValue
+              label={localStrings.airline}
+              value={bagDetails?.flight?.airline_name || ""}
+            />
+            <DetailLabelValue
+              label={localStrings.arrivalTime}
+              value={formatApiTimeOnly(bagDetails?.flight?.flight_time)}
+            />
+            <DetailLabelValue
+              label={localStrings.flightDate}
+              value={formatApiDateOnly(bagDetails?.flight?.flight_time)}
+            />
+            <DetailLabelValue
+              label={localStrings.makeupbelt}
+              value={bagDetails?.flight?.makeup_belt || ""}
+            />
+            <DetailLabelValue
+              label={localStrings.claimBelt}
+              value={bagDetails?.flight?.claim_belt || bagDetails?.flight?.makeup_belt || ""}
+            />
+            {!_.isEmpty(bagDetails?.bag_history?.[0]?.created_at) && (
+              <DetailLabelValue
+                label={localStrings.firstScan}
+                value={formatApiDate(bagDetails?.bag_history?.[0]?.created_at)}
+              />
+            )}
             {!_.isEmpty(
               bagDetails?.bag_history?.[bagDetails?.bag_history?.length - 1]
                 ?.created_at,
-            ) &&
-              LabelAndValue({
-                label: localStrings.lastScan,
-                value: formatApiDate(
+            ) && (
+              <DetailLabelValue
+                label={localStrings.lastScan}
+                value={formatApiDate(
                   bagDetails?.bag_history?.[bagDetails?.bag_history?.length - 1]
                     ?.created_at,
-                ),
-              })}
+                )}
+              />
+            )}
             {/* {bagDetails?.status === "IN_STORE" &&
               LabelAndValue({ label: "Location", value: bagDetails?.status })} */}
           </View>
@@ -628,40 +603,18 @@ const BagDetails = () => {
           )}
         </>
       )}
-      <Report
-        reportedItem={`Bag ${params?.bag?.pk}`}
-        isVisible={reportModalVisible}
-        onClose={() => {
-          setReportModalVisible(false);
-        }}
-        modelId={params.bag.pk}
-      />
     </Screen>
   );
 };
 
 // define your styles
 const styles = StyleSheet.create({
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: responsiveStyles.scaleSize(16),
-  },
   cardContainer: {
     borderRadius: responsiveStyles.scaleSize(7),
     marginHorizontal: responsiveStyles.scaleSize(12),
     marginVertical: responsiveStyles.scaleSize(12),
     padding: responsiveStyles.scaleSize(14),
     backgroundColor: "#F9F9F9",
-  },
-  LabelAndValue: {
-    justifyContent: "space-between",
-    flexDirection: "row",
-    marginBottom: responsiveStyles.scaleSize(5),
-    alignItems: "center",
-  },
-  label: {
-    color: "#7D7D7D",
   },
   button: {
     width: "90%",
