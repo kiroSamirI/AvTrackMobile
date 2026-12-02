@@ -3,6 +3,7 @@ import { LostRequestsApiResponse } from "shared/@types/LostRequest";
 import { httpClient } from "../ApiService/ApiService";
 import { Bag, Flight } from "shared/@types/Flight";
 import Logger from "utils/Logger";
+import { dateFilterForApi } from "utils/date";
 
 //TODO:  add type of response in shared/types
 class HistoryFilterStorageService {
@@ -15,7 +16,11 @@ class HistoryFilterStorageService {
   }): Promise<any> {
     try {
       const response = await httpClient.get("history", {
-        params: { created_at: createdAt?.toISOString(), page, bags: 1 },
+        params: {
+          created_at: createdAt ? dateFilterForApi(createdAt) : undefined,
+          page,
+          bags: 1,
+        },
       });
 
       Logger.info("HistoryService", "getAllHistory", { response });
@@ -42,7 +47,7 @@ class HistoryFilterStorageService {
       const isFlight = type === "FLIGHT";
       const response = await httpClient.get("history", {
         params: {
-          created_at: createdAt.toISOString(),
+          created_at: dateFilterForApi(createdAt),
           page,
           query,
           ...(isbag && { bags: 1 }),

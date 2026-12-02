@@ -13,6 +13,7 @@ import ReactNativeCalendarStrip from "react-native-calendar-strip";
 import { Flight } from "shared/@types/Flight";
 import { localStrings } from "shared/localization";
 import Screen from "shared/screen/Screen";
+import { nowInAppTz, toAppTz } from "utils/date";
 import { useApiState } from "utils/hooks";
 
 const CalendarStrip = ReactNativeCalendarStrip as any;
@@ -27,52 +28,25 @@ const toDate = (value: Date | string | { toDate?: () => Date }) => {
   return new Date(value);
 };
 
-const noonOn = (value: Date) => {
-  const date = new Date(value);
-  date.setHours(12, 0, 0, 0);
-  return date;
-};
+const noonOn = (value: Date) =>
+  toAppTz(value).hour(12).minute(0).second(0).millisecond(0).toDate();
 
 const isWithinLastMonth = (value: Date) => {
-  const inputDate = new Date(value);
-  const today = new Date();
-  today.setHours(23, 59, 59, 999);
-  const oneMonthAgo = new Date();
-  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-  oneMonthAgo.setHours(0, 0, 0, 0);
-  return inputDate >= oneMonthAgo && inputDate <= today;
+  const inputDate = toAppTz(value).startOf("day");
+  const today = nowInAppTz().endOf("day");
+  const oneMonthAgo = nowInAppTz().subtract(1, "month").startOf("day");
+  return inputDate.isSameOrAfter(oneMonthAgo) && inputDate.isSameOrBefore(today);
 };
 
-const formatDate = (date: Date) => {
-  const month = `${date.getMonth() + 1}`.padStart(2, "0");
-  const day = `${date.getDate()}`.padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-};
+const formatDate = (date: Date) => toAppTz(date).format("YYYY-MM-DD");
 
-const startOfDay = (value: Date) => {
-  const date = new Date(value);
-  date.setHours(0, 0, 0, 0);
-  return date;
-};
+const lastMonthStart = () =>
+  nowInAppTz().subtract(1, "month").startOf("day").toDate();
 
-const endOfDay = (value: Date) => {
-  const date = new Date(value);
-  date.setHours(23, 59, 59, 999);
-  return date;
-};
-
-const lastMonthStart = () => {
-  const date = new Date();
-  date.setMonth(date.getMonth() - 1);
-  return startOfDay(date);
-};
+const endOfToday = () => nowInAppTz().endOf("day").toDate();
 
 const formatHeaderDate = (date: Date) =>
-  date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  toAppTz(date).locale("en").format("D MMMM YYYY");
 
 const StoreFlights = () => {
   const navigation = useNavigation<any>();
@@ -89,12 +63,12 @@ const StoreFlights = () => {
     beltName,
   } = route.params ?? {};
   const isMisrouted = purpose === "misrouted";
-  const [selectedDate, setSelectedDate] = useState(() => noonOn(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => noonOn(nowInAppTz().toDate()));
   const [isCalendarVisible, setCalendarVisible] = useState(false);
   const [originalAirline, setOriginalAirline] = useState("");
   const [originalFlight, setOriginalFlight] = useState("");
   const minDate = lastMonthStart();
-  const maxDate = endOfDay(new Date());
+  const maxDate = endOfToday();
 
   const getFlights = useCallback(
     async (date?: Date) =>

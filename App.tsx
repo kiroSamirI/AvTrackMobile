@@ -12,6 +12,7 @@ import { store } from "./src/utils/store";
 import { Provider } from "react-redux";
 import Logger from "utils/Logger";
 import Config from "react-native-config";
+import "utils/date"; // Africa/Cairo default timezone
 
 LogBox.ignoreAllLogs();
 

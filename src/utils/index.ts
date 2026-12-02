@@ -1,4 +1,5 @@
-import moment from "moment";
+import moment from "moment-timezone";
+import { APP_TIMEZONE } from "utils/date";
 import { BagData } from "shared/@types/Flight";
 
 export const capitalizeFirstLetter = (str: string) => {
@@ -9,7 +10,9 @@ export const generateRandomNumber = (min: number, max: number) => {
   return Math.floor(min + Math.random() * (max + 1 - min));
 };
 export const handleDateFormat = (time: string) => {
-  return moment(time, "DD MMMM YYYY HH:mm", "en").format("M/D/YYYY HH:mm");
+  return moment
+    .tz(time, "DD MMMM YYYY HH:mm", "en", true, APP_TIMEZONE)
+    .format("M/D/YYYY HH:mm");
 };
 
 export const imageUrlToDataUri = async (url: string): Promise<string> => {

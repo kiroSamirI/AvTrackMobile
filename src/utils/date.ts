@@ -1,8 +1,11 @@
-import moment from "moment";
+import moment from "moment-timezone";
 
+export const APP_TIMEZONE = "Africa/Cairo";
 export const DATE_FORMAT = "DD/MM/YYYY";
 export const TIME_FORMAT = "HH:mm";
 export const DATE_TIME_FORMAT = `${DATE_FORMAT} ${TIME_FORMAT}`;
+
+moment.tz.setDefault(APP_TIMEZONE);
 
 type DateKind = "date" | "time" | "datetime";
 
@@ -27,20 +30,41 @@ const OUTPUT_FORMATS: Record<DateKind, string> = {
   datetime: DATE_TIME_FORMAT,
 };
 
+/** Current time in Egypt timezone. */
+export const nowInAppTz = () => moment.tz(APP_TIMEZONE);
+
+/** Parse any Date / moment / string into Egypt timezone. */
+export const toAppTz = (value?: Date | string | moment.Moment | null) => {
+  if (!value) return nowInAppTz();
+  return moment.tz(value, APP_TIMEZONE);
+};
+
+/**
+ * Noon on the given calendar day in Egypt, as ISO UTC for API filters
+ * so the calendar day does not shift across timezone conversion.
+ */
+export const dateFilterForApi = (value?: Date | string | null) => {
+  const day = value
+    ? moment.tz(value, APP_TIMEZONE).startOf("day")
+    : nowInAppTz().startOf("day");
+  return day.hour(12).minute(0).second(0).millisecond(0).toISOString();
+};
+
 export const parseApiDate = (
   value?: string | null,
 ): { date: moment.Moment; kind: DateKind } | null => {
   const input = value?.trim();
   if (!input) return null;
 
-  // ISO timestamps (e.g. "2026-10-16T06:59:44.000000Z") are UTC, show them in local time.
+  // ISO timestamps (e.g. "2026-10-16T06:59:44.000000Z") are UTC → Egypt time.
   if (input.includes("T")) {
-    const iso = moment(input, moment.ISO_8601, true);
-    if (iso.isValid()) return { date: iso, kind: "datetime" };
+    const iso = moment.utc(input, moment.ISO_8601, true);
+    if (iso.isValid()) return { date: iso.tz(APP_TIMEZONE), kind: "datetime" };
   }
 
   for (const { format, kind } of API_FORMATS) {
-    const parsed = moment(input, format, "en", true);
+    // Backend strings without zone are treated as Egypt local time.
+    const parsed = moment.tz(input, format, "en", true, APP_TIMEZONE);
     if (parsed.isValid()) return { date: parsed, kind };
   }
   return null;

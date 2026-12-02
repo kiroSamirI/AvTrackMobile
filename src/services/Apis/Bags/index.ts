@@ -2,6 +2,7 @@
 import { LostRequestsApiResponse } from "shared/@types/LostRequest";
 import { httpClient } from "../ApiService/ApiService";
 import Logger from "utils/Logger";
+import { nowInAppTz } from "utils/date";
 
 //TODO:  add type of response in shared/types
 class BagsService {
@@ -58,7 +59,7 @@ class BagsService {
         flight_id,
         user_id,
         belt: beltName,
-        scan_time: new Date().toISOString(),
+        scan_time: nowInAppTz().toISOString(),
         status: "arrived",
       });
       Logger.info("BagsService", "assignBagToFlight", { response });

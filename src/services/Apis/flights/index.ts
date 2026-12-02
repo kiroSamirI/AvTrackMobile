@@ -4,6 +4,7 @@ import { httpClient } from "../ApiService/ApiService";
 import { BagResult } from "shared/@types/FlightsBagsSearch";
 import { Airline } from "shared/@types/Airline";
 import Logger from "utils/Logger";
+import { dateFilterForApi } from "utils/date";
 
 //TODO:  add type of response in shared/types
 class FlightsService {
@@ -103,7 +104,7 @@ class FlightsService {
       const response = await httpClient.get("flight", {
         params: {
           airline_id: airlineId,
-          date_filter: date?.toISOString(),
+          date_filter: date ? dateFilterForApi(date) : undefined,
         },
       });
       Logger.info("FlightsService", "getAirLineFlights", { response });
